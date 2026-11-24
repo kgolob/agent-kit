@@ -1,0 +1,9 @@
+{
+  "description": "Screenshot and layout check for web UIs (playwright-core + installed Chrome), with a stop hook that reminds when UI files changed since the last passing check.",
+  "files": ["scripts/ui-check.mjs", "scripts/ui-fingerprint.mjs", "scripts/ui-check-gate.mjs"],
+  "package_scripts": { "ui:check": "node scripts/ui-check.mjs" },
+  "dev_dependencies": ["playwright-core"],
+  "gitignore": ["ui-check-report/"],
+  "stop_hook": "node \"$CLAUDE_PROJECT_DIR/scripts/ui-check-gate.mjs\"",
+  "profile_hint": "UI check: `npm run ui:check` — screenshots and report.md in `ui-check-report/`; freshness gate `echo '{}' | node scripts/ui-check-gate.mjs` (exit 0 = up to date); screen list `SCREENS` in `scripts/ui-check.mjs`; watched files `WATCHED` in `scripts/ui-fingerprint.mjs`."
+}
