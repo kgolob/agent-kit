@@ -17,9 +17,7 @@ const SETUPS = [
   { name: '1366-dark', width: 1366, height: 768, colorScheme: 'dark' },
 ].filter((s) => !ONLY || ONLY.some((part) => s.name.includes(part)));
 
-// Every screen and state the game can show. A new screen or state is added here in the same change.
-// `go` brings a freshly loaded page into that state (e.g. through a dev-only test hook such as `window.__app.dispatch`); `main` names the element that must be fully visible
-// without scrolling (the board, the shop's buy button, ...).
+// go: puts a freshly loaded page into the screen's state; main: selector that must be fully visible without scrolling.
 const SCREENS = [{ name: 'home', go: async () => {}, main: 'h1' }];
 
 function checkLayout(main) {

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# End-to-end check of bin/agent-kit in a throwaway directory.
 set -euo pipefail
 KIT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -33,8 +32,19 @@ for d in .agents/skills .claude/skills; do
   head -4 $d/clean-code/SKILL.md | grep -q '^name: clean-code$' || fail "$d/clean-code SKILL.md frontmatter broken"
   [ -f $d/clean-code/references/smells.md ] || fail "$d/clean-code references missing"
 done
+[ -f .agents/skills/software-design/references/patterns.md ] || fail "software-design skill missing"
+grep -q 'software-design' .codex/agents/architect.toml || fail "architect does not name software-design"
 grep -q 'clean-code' .codex/agents/reviewer.toml || fail "reviewer does not name clean-code"
 mkdir -p .claude/skills/mine && echo own > .claude/skills/mine/SKILL.md
 "$KIT/bin/agent-kit" update . >/dev/null || fail "update failed"
 [ -f .claude/skills/mine/SKILL.md ] || fail "removed a skill that is not ours"
+echo '{"name":"p","scripts":{"typecheck":"tsc","test":"vitest run"}}' > package.json
+"$KIT/bin/agent-kit" install . --kit node-quality >/dev/null || fail "node-quality install failed"
+for f in .oxlintrc.json .prettierrc.json budgets.json scripts/budget-check.mjs stryker.config.json .githooks/pre-commit .github/workflows/ci.yml .github/dependabot.yml; do
+  [ -f "$f" ] || fail "node-quality did not add $f"
+done
+[ -x .githooks/pre-commit ] || fail "pre-commit hook not executable"
+python3 -c "import json; s=json.load(open('package.json'))['scripts']; assert s['test']=='vitest run' and 'check' in s and 'lint' in s" || fail "package scripts wrong"
+[ -f .agents/skills/quality-gates/references/recipes.md ] || fail "quality-gates skill missing"
+grep -q node-quality .agent-kit.json || fail "kit not recorded"
 echo "smoke ok"

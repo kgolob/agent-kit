@@ -4,7 +4,6 @@ import { join, relative } from 'node:path';
 
 export const ROOT = new URL('..', import.meta.url).pathname;
 export const STAMP = join(ROOT, 'ui-check-report', 'passed');
-// The files whose change makes the last UI check stale. Adjust to the project's layout.
 export const WATCHED = ['index.html', 'src/styles.css', 'src/ui', 'public', 'scripts/ui-check.mjs'];
 
 function files(path) {

@@ -1,0 +1,12 @@
+dist
+coverage
+reports
+package-lock.json
+ui-check-report
+.ship
+.stryker-tmp
+.agents
+.claude/agents
+.claude/skills
+.codex/agents
+.agent-kit.json

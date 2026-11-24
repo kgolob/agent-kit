@@ -39,9 +39,9 @@ The one test behind all of them: *can the next reader change this safely and qui
 
 ## Comments
 
-- A comment is a sign that the code failed to express itself. First try to say it in code: a better name, an extracted function, a named constant.
+- A comment is a sign that the code failed to express itself. First try to say it in code: a better name, an extracted function, a named constant. **When in doubt, no comment** — every comment is a line the reader must read and someone must keep true.
 - Good comments: a non-obvious constraint or the *why* behind surprising code, a warning of consequences, a legal header if required, a `TODO` only if the project allows it, public API docs where the language's tooling uses them.
-- Bad comments: restating the code, journal/changelog entries (git has them), attribution, closing-brace markers, commented-out code (delete it), noise docstrings on obvious functions, comments that have drifted from the code.
+- Bad comments: narrating what the code does or what the author is doing (`// now we save`), describing the change that added it (`// added for X`, `// fixed`), restating the code, journal/changelog entries (git has them), attribution, closing-brace markers, commented-out code (delete it), noise docstrings on obvious functions, comments that have drifted from the code.
 
 ## Formatting
 

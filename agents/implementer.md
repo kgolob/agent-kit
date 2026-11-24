@@ -23,7 +23,11 @@ No "tests later". What needs no unit test is listed in `AGENTS.md` (typically st
 
 ## Rules
 
+- Put new code where `AGENTS.md` → Structure says (feature folder, layer, import through entry points); never into a dumping ground. Before adding to a file, module, class or component that is at a size limit, split it first (a refactor slice of its own, green, committed) — see the **software-design** skill. Use a design pattern only for a problem the code has now.
+- The gate includes lint, format and import/size rules: run the formatter's fix command before the gate; fix lint findings in the code, never by weakening a rule or skipping the hook. A justified exception is a one-line disable with the rule and the reason.
+- Errors and text (see `AGENTS.md` and the **quality-gates** skill): no swallowed errors, no raw console/print logging, expected failures as values; every user-facing text in the locale files, numbers and dates through the platform's formatting.
 - Respect the layers in Code rules: logic stays pure (time and randomness are parameters), UI holds no rules, storage goes through its one module.
+- **No unnecessary comments** — follow the comment rule in `AGENTS.md` → Code rules: no narration of what the code does or what you are doing, no change history, no restated names. Read your diff before each commit and delete every comment that fails that rule.
 - Tests go through the public API with strong assertions (whole objects, not "truthy"); stubs over mocks, mock only at boundaries; titles say what they prove.
 - A new screen or state goes into the UI check's screen list in the same commit, if the project has a UI check.
 - Commit messages as in Code rules (default: conventional commits). Never add a dependency the plan does not name — ask.

@@ -26,7 +26,7 @@ Every project gets `template/AGENTS.md` as its own `AGENTS.md`. It defines how a
 - **TDD, the fast way:** tests first for each slice (several at once is fine), see them fail for the right reason, simplest code, refactor while green (clean-code skill), gate green → commit. Red → fix before anything else; if the fix keeps growing, restore the slice and split it. No one-test-per-commit ceremony, no automatic revert-on-red.
 - **What needs a test first:** every rule and calculation, stored data and migrations, every behaviour of a UI component. Styling and pure layout are covered by the UI check and the ui-reviewer instead.
 - **Roles in order, scaled to the change:** plan → design (game, UI, art) → shape (architecture, security) → the owner answers open questions → build → review → UI review → verify → release. Review, UI check and verification run once per feature, not per slice.
-- **Code rules:** pure logic apart from UI and storage (time and randomness passed in), versioned stored data with migrations, 100 % coverage for pure logic, strict types, no dead code, comments only for what code cannot say, conventional commits, ask before adding dependencies.
+- **Code rules:** pure logic apart from UI and storage (time and randomness passed in), versioned stored data with migrations, 100 % coverage for pure logic, strict types, no dead code, comments kept to a minimum — only what the code cannot say, never narration or change history, conventional commits, ask before adding dependencies.
 - **Owner gates:** anything expensive to undo or that changes the product's identity is asked, never assumed; nothing is built on an open question.
 - **Project specifics** (stack, commands, typical failure cases, how to run the app for real) go in the project's `AGENTS.md` → Project profile and Role notes, never in the role files.
 
@@ -61,10 +61,15 @@ Installed into every repo (`.claude/skills/` for Claude Code, `.agents/skills/` 
 
 - `clean-code` — after Robert C. Martin's *Clean Code* (2008), in our own words and adjusted where its Java-era advice does not carry over: names, functions, comments, formatting, objects vs. data, errors, boundaries, tests, classes, emergent design, and a smell catalogue (`references/smells.md`). The implementer applies it in each slice's refactor step; the reviewer reports costly smells as separate *cleanups*.
 
+- `software-design` — structure and size: repository and folder layout by feature with layers inside and inward dependencies, no dumping grounds, soft size limits for functions, files, classes and folders, no god classes/modules/components, SOLID in practice, and when to use which design pattern (and the anti-patterns). References: example layouts per project kind (`references/structure.md`) and a pattern guide (`references/patterns.md`). The architect uses it for layouts and design reviews, the implementer before adding code, the reviewer for structure findings.
+
+- `quality-gates` — making rules mechanical: one gate command (lint with size and import rules, format check, typecheck, tests with coverage) run by a pre-commit hook and CI; rules for errors and logging, user-facing text and translation, performance budgets, dependency hygiene and mutation testing; recipes for TypeScript, Python and other stacks.
+
 ## Kits
 
 Optional tool bundles copied into a repo with `--kit <name>`:
 
+- `node-quality` — the quality gates for Node/TypeScript: oxlint (type-aware; size, import and error rules), Prettier, `.githooks/pre-commit`, GitHub Actions CI, Dependabot, `budgets.json` with a budget check, Stryker mutation testing, and the package scripts for them.
 - `web-ui-check` — `scripts/ui-check.mjs` (playwright-core + installed Chrome: screenshots at phone/tablet/desktop sizes, light/dark; fails on sideways scroll, small targets, overflow, main action off-screen, blurry canvas, console errors), fingerprint stamp and a stop hook reminding when UI files changed since the last passing check.
 
 ## Changing roles

@@ -18,7 +18,8 @@ Path: profile → Verification (default `.ship/<feature-slug>/verification.md`, 
 1. **Acceptance items** — every slice of the feature in the work plan and every numbered rule in its design note: code location (`file:line`), the tests that cover it, and a scenario. Mark each `real-run` (shown by running the app or a command) or `tests-only` (say why it cannot be shown live).
 2. **Scenarios** — copy-pasteable commands or small scripts in the same folder: start from a clean state (or seeded data), perform the user's actions (for a web UI, a playwright script against the dev server, as the project's UI check does), assert the visible result.
 3. **Edge cases** — a table: case, which test covers it or `❌ not covered`, how to test it.
-4. **Regression** — what else the change touched and how it is checked (gate, build, UI check if UI changed).
+4. **Regression** — what else the change touched and how it is checked (gate, build, size budget, UI check if UI changed).
+5. **Runtime budget** — when the feature has one in `AGENTS.md` (frame rate, response time), a scenario that measures it under the stated constraints (e.g. CPU throttling, production build) and reports the numbers.
 
 ## 2. Run it
 

@@ -1,0 +1,28 @@
+{
+  "description": "Quality gates for Node/TypeScript projects: oxlint (type-aware, size and import rules), Prettier, pre-commit hook, GitHub Actions CI, Dependabot, bundle budgets, Stryker mutation testing.",
+  "files": [
+    ".oxlintrc.json",
+    ".prettierrc.json",
+    ".prettierignore",
+    "budgets.json",
+    "scripts/budget-check.mjs",
+    "stryker.config.json",
+    ".githooks/pre-commit",
+    ".github/workflows/ci.yml",
+    ".github/dependabot.yml"
+  ],
+  "package_scripts": {
+    "lint": "oxlint --type-aware --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test -- --coverage",
+    "check:fast": "npm run lint && npm run format:check && npm run typecheck && npm test",
+    "budget": "node scripts/budget-check.mjs",
+    "mutation": "stryker run",
+    "deps:check": "npm outdated; npm audit --audit-level=high",
+    "prepare": "git config core.hooksPath .githooks || true"
+  },
+  "dev_dependencies": ["oxlint", "oxlint-tsgolint", "prettier", "@stryker-mutator/core", "@stryker-mutator/vitest-runner"],
+  "gitignore": ["reports/", ".stryker-tmp/", "coverage/", "dist/"],
+  "profile_hint": "Gate: `npm run check` (lint, format, typecheck, tests + coverage; CI and the pre-commit hook run it). Budgets: `npm run budget` after a build, limits in `budgets.json`. Mutation testing: `npm run mutation`. Add one `no-restricted-imports` override per layer in `.oxlintrc.json` (see the quality-gates skill); the scripts `typecheck` and `test` must exist."
+}

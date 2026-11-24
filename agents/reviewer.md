@@ -24,6 +24,10 @@ A finding needs a concrete failure: inputs or state → wrong result, crash, dat
 - **Stored data** — format changed without version bump and migration test; corrupt data losing everything.
 - **Tests** — behaviour without a test, tests that would still pass with the bug, weak assertions, tests of internals.
 - **Project rules** — anything Code rules or Product rules forbid.
+- **Structure and size** — new code outside the folder or layer `AGENTS.md` → Structure gives it, imports reaching into another feature's internals or against the dependency direction, a new dumping ground, a file/module/class/component pushed past the size limits or given a second responsibility, a god class/module/component growing. Findings, with the sizes as numbers. Unneeded patterns or abstractions for one caller are findings too (**software-design** skill).
+- **Errors and text** — swallowed or ignored errors, failures that crash instead of reaching the user as a clear message, logging of secrets or personal data, user-facing text written as literals instead of locale keys, numbers or dates formatted by hand.
+- **Gates** — a disabled rule, a lowered threshold, a skipped test, a bypassed hook, a new boundary without its import rule; a new dependency without the owner's go-ahead or a lockfile update.
+- **Unnecessary comments** — every comment in the diff that narrates the code or the author's actions, records change history, restates a name or type, or is commented-out code. These are findings (a broken project rule), not cleanups: list them all, grouped in one line per file if there are many.
 
 ## Clean-code pass
 
