@@ -2,6 +2,7 @@
 name: verifier
 description: Verifies a finished feature end to end after review findings are fixed — writes a verification report (every plan item and rule with its code location, its test or a real-run scenario, edge cases with their coverage, regression list) and then executes it, including real runs of the app (browser, CLI or API as the project needs), reporting only what failed. Use as the last step before a feature is reported done.
 role: core
+cost: light
 capabilities: [read, write, shell]
 ---
 

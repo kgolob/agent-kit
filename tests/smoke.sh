@@ -47,4 +47,7 @@ done
 python3 -c "import json; s=json.load(open('package.json'))['scripts']; assert s['test']=='vitest run' and 'check' in s and 'lint' in s" || fail "package scripts wrong"
 [ -f .agents/skills/quality-gates/references/recipes.md ] || fail "quality-gates skill missing"
 grep -q node-quality .agent-kit.json || fail "kit not recorded"
+grep -q '^model: sonnet$' .claude/agents/verifier.md || fail "verifier not on the light model"
+grep -q '^model:' .claude/agents/reviewer.md && fail "reviewer should inherit the session model"
+grep -q 'model_reasoning_effort = "medium"' .codex/agents/ui-reviewer.toml || fail "ui-reviewer not light on Codex"
 echo "smoke ok"

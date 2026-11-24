@@ -89,16 +89,18 @@ def render(role: str, meta: dict, body: str) -> dict[str, str]:
     note = f"<!-- {MARK} {VERSION} from agents/{role}.md — do not edit; project specifics go in AGENTS.md → Role notes → {role} -->\n\n"
     neutral = (
         f"---\nname: {meta['name']}\ndescription: {meta['description']}\nrole: {meta.get('role', 'core')}\n"
-        f"capabilities: [{', '.join(caps)}]\n---\n{note}{body}"
+        f"capabilities: [{', '.join(caps)}]\n" + (f"cost: {meta['cost']}\n" if meta.get("cost") else "") + f"---\n{note}{body}"
     )
     tools = ", ".join(t for c in caps for t in CLAUDE_TOOLS.get(c, []))
-    claude = f"---\nname: {meta['name']}\ndescription: {meta['description']}\ntools: {tools}\n---\n{note}{body}"
+    light = meta.get("cost") == "light"
+    claude_model = "model: sonnet\n" if light else ""
+    claude = f"---\nname: {meta['name']}\ndescription: {meta['description']}\ntools: {tools}\n{claude_model}---\n{note}{body}"
     readonly = "" if "write" in caps else READONLY
     codex = (
         f"# {MARK} {VERSION} from agents/{role}.md — do not edit; project specifics go in AGENTS.md\n"
         f"name = {toml_str(meta['name'])}\n"
         f"description = {toml_str(meta['description'])}\n"
-        'model_reasoning_effort = "high"\n'
+        f'model_reasoning_effort = "{"medium" if light else "high"}"\n'
         f"developer_instructions = {toml_multiline(CODEX_PREAMBLE.format(name=meta['name'], readonly=readonly) + body)}\n"
     )
     return {

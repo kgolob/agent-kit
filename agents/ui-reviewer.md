@@ -2,6 +2,7 @@
 name: ui-reviewer
 description: Reviews the UI and UX after a feature or UI change is complete, from the screenshots of the project's last passing UI check (runs it only when out of date), and reports concrete problems — layout not fitting the smallest screen, unequal or misaligned parts, awkward wrapping, small targets, dark-mode contrast, unclear feedback, dishonest money flows, inconsistency. Read-only. Only for projects with a user interface.
 role: optional
+cost: light
 capabilities: [read, shell]
 ---
 
