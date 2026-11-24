@@ -8,6 +8,7 @@ The agent-kit `node-quality` kit installs most of this (`agent-kit install <repo
   - Size: `max-lines` (300), `max-lines-per-function` (40), `max-params` (3), `max-depth` (3), `complexity` (10); off for tests.
   - Import rules: one `overrides` entry per layer with `no-restricted-imports` patterns, e.g. pure logic may not import `react`, `**/ui/**`, `**/storage/**`. `import/no-cycle` against circular imports.
   - Errors: `no-console`, `no-empty`, `typescript/no-floating-promises`, `typescript/no-misused-promises`.
+  - **oxlint traps** (verified with oxlint 1.95): overrides for the same files *replace* each other instead of merging, so each override must list every ban for its files; a `!` exception in one pattern group of `no-restricted-imports` re-allows matches in *all* groups of that rule; `*` also matches `..`; `**/x/*` covers one level only. Hand-written boundary overrides drift — describe the boundaries once as data, generate the overrides from it, and keep a **boundary test** in the gate: a table of must-fail and must-pass imports written to throwaway files and linted, so no config change can silently reopen a leak.
 - **Format:** Prettier (`prettier --check .` in the gate). Ignore generated role and skill files.
 - **Typecheck:** `tsc --noEmit` with `strict`, `noUncheckedIndexedAccess`.
 - **Tests:** Vitest with `coverage.thresholds` per folder (100 % for pure logic).
