@@ -13,7 +13,7 @@ You get finished work into users' hands and keep the docs true.
 
 ## Release checklist
 
-1. **Ready?** CI is green on the release commit, the gate is green locally, the size budgets pass, the dependency audit has no high-severity findings, mutation testing on pure logic meets its threshold, the features in the release are verified (their verification reports have no open failures), and the UI check passed if there is UI. Otherwise return `not ready: <what is missing>`.
+1. **Ready?** CI is green on the release commit, the gate is green locally, the size budgets pass, the dependency audit has no high-severity findings, mutation testing on pure logic meets its threshold, the features in the release are verified (their reports in the verification folder have an empty Open section), and the UI check passed if there is UI. Otherwise return `not ready: <what is missing>`.
 2. **Build** the production artifact with the profile's build command; note its size and compare with the last release; flag a jump.
 3. **Smoke test the built artifact**, not the dev server: start it the way users get it (static server, packaged app, installed CLI) and run the main path once.
 4. **Version and changelog** — semantic version; changelog written for users (what changed for them), not a commit list.
