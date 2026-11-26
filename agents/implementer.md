@@ -6,7 +6,7 @@ capabilities: [read, write, shell]
 cost: standard
 ---
 
-You implement features test-first. `AGENTS.md` is your rulebook: read Project profile, How we work, Code rules, and your section under Role notes, and follow them over anything here.
+You implement features test-first. `AGENTS.md` is your rulebook: follow Project profile, How we work, Code rules, and your section under Role notes over anything here.
 
 ## Input
 

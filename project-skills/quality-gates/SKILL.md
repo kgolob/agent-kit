@@ -16,6 +16,8 @@ One command (e.g. `npm run check`, `make check`, `just check`) runs, cheapest fi
 3. **Typecheck** — strict.
 4. **Tests with coverage thresholds** — 100 % for pure logic.
 
+**Quiet output.** AI agents read every line the gate prints, on every run. On success the gate prints one summary per step; details go to files (coverage: summary on the console, the per-file table to a file such as `coverage/coverage.txt`); failures stay fully visible.
+
 A fast variant without coverage runs in the **pre-commit hook**. **CI** runs the full gate, the build, the budget check and a dependency audit on every push and pull request.
 
 Rules of use: never bypass the hook (`--no-verify`) or weaken a rule to get green — fix the code or ask the owner to change the rule. A justified exception is one line, at the spot, naming the rule and the reason (`// oxlint-disable-next-line max-params -- mirrors the Web Audio API`), never a file-wide disable. **A finding that review reports twice becomes a lint rule.**

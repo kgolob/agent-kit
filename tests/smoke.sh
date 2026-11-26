@@ -50,4 +50,20 @@ grep -q node-quality .agent-kit.json || fail "kit not recorded"
 grep -q '^model: sonnet$' .claude/agents/verifier.md || fail "verifier not on the light model"
 grep -q '^model:' .claude/agents/reviewer.md && fail "reviewer should inherit the session model"
 grep -q 'model_reasoning_effort = "medium"' .codex/agents/ui-reviewer.toml || fail "ui-reviewer not light on Codex"
+[ -x .agents/audit.py ] || fail "audit not installed"
+grep -c 'audit.py.. --hook' .claude/settings.json | grep -q 1 || fail "SessionStart hook missing or duplicated"
+grep -q 'audit.py.. --hook' .codex/hooks.json || fail "Codex SessionStart hook missing"
+python3 .agents/audit.py | grep -q 'token audit: ok' || fail "fresh repo not clean in the audit"
+sed -i.bak 's/^model: sonnet$/model: opus/' .claude/agents/verifier.md
+python3 .agents/audit.py --strict >/dev/null && fail "model drift not reported"
+echo '{"model":"claude-opus"}' | python3 .agents/audit.py --hook | grep -q 'verifier: Claude model' || fail "hook mode misses drift"
+"$KIT/bin/agent-kit" update . >/dev/null
+printf '{"audit":{"session_models":["sonnet"]}}' > .agent-kit.json
+echo '{"model":"claude-opus-x"}' | python3 .agents/audit.py --hook | grep -q 'expects sonnet' || fail "wrong session model not reported"
+echo '{"model":"claude-sonnet-x"}' | python3 .agents/audit.py --hook | grep -q . && fail "hook spoke without a finding"
+printf '### Old\n\n- [x] a\n\n### Now\n\n- [ ] b\n' > work-plan.md
+python3 .agents/audit.py | grep -q 'fully ticked sections still in the plan: Old' || fail "finished plan section not found"
+grep -q '^model: sonnet$' .claude/agents/token-auditor.md || fail "token-auditor not light"
+grep -q 'model_reasoning_effort = "medium"' .codex/agents/implementer.toml || fail "implementer not standard on Codex"
+grep -q '^model:' .claude/agents/implementer.md && fail "implementer should inherit the Claude session model"
 echo "smoke ok"
