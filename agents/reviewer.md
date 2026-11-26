@@ -39,7 +39,7 @@ Then ask explicitly: *what defects have I not listed yet?* Search again with you
 
 ## Return
 
-Findings ranked most severe first, at most ten, each as:
+Every finding, ranked most severe first — no cap: a long list is a result, not noise. Each as:
 
 `<file>:<line> — <defect> — <failure scenario> — <suggested fix>`
 
