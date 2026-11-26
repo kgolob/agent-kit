@@ -203,7 +203,7 @@ def merge_hook(path: pathlib.Path, event: str, command: str) -> None:
         return
     groups.append({"hooks": [{"type": "command", "command": command, "timeout": 30}]})
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2) + "\n")
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def merge_hooks(repo: pathlib.Path, event: str, command: str) -> None:
@@ -230,7 +230,7 @@ def add_kit(repo: pathlib.Path, name: str) -> list[str]:
         data = json.loads(pkg.read_text())
         for k, v in spec["package_scripts"].items():
             data.setdefault("scripts", {}).setdefault(k, v)
-        pkg.write_text(json.dumps(data, indent=2) + "\n")
+        pkg.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     if spec.get("dev_dependencies"):
         notes.append("install: npm install --save-dev " + " ".join(spec["dev_dependencies"]))
     ensure_lines(repo / ".gitignore", spec.get("gitignore", []))

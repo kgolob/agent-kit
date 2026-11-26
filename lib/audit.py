@@ -58,17 +58,16 @@ def always_loaded(repo: pathlib.Path, limit: float) -> list[str]:
     ]
 
 
-def plan_sections(text: str) -> list[tuple[str, int, int]]:
-    out, title, done, todo = [], None, 0, 0
-    for line in text.splitlines() + ["### end"]:
-        if re.match(r"#{3,4} ", line):
-            if title and done and not todo:
-                out.append((title, done, todo))
-            title, done, todo = line.lstrip("# ").strip(), 0, 0
-        elif line.lstrip().startswith("- [x]"):
-            done += 1
-        elif line.lstrip().startswith("- [ ]"):
-            todo += 1
+def finished_sections(text: str) -> list[str]:
+    lines = text.splitlines()
+    heads = [(i, len(m.group(1)), m.group(2).strip()) for i, l in enumerate(lines) if (m := re.match(r"(#{2,4}) (.+)", l))]
+    out, covered_until = [], -1
+    for n, (start, level, title) in enumerate(heads):
+        end = next((s for s, lv, _ in heads[n + 1 :] if lv <= level), len(lines))
+        body = [l.lstrip() for l in lines[start:end]]
+        if start > covered_until and any(l.startswith("- [x]") for l in body) and not any(l.startswith("- [ ]") for l in body):
+            out.append(title)
+            covered_until = end
     return out
 
 
@@ -81,7 +80,7 @@ def plan(repo: pathlib.Path, cfg: dict) -> list[str]:
     lines = text.count("\n")
     if lines > cfg["plan_lines"]:
         out.append(f"{cfg['plan_file']} has {lines} lines (limit {cfg['plan_lines']}) → archive finished milestones into {cfg['archive_dir']}/")
-    finished = [t for t, _, _ in plan_sections(text)]
+    finished = finished_sections(text)
     if finished:
         out.append(f"{cfg['plan_file']}: fully ticked sections still in the plan: {', '.join(finished[:5])} → archive them into {cfg['archive_dir']}/")
     return out
@@ -94,7 +93,9 @@ def tracked_docs(repo: pathlib.Path) -> list[pathlib.Path]:
 
 
 def big_docs(repo: pathlib.Path, cfg: dict) -> list[str]:
-    big = sorted((d for d in tracked_docs(repo) if d.exists() and kb(d) > cfg["doc_kb"]), key=kb, reverse=True)
+    archive = repo / cfg["archive_dir"]
+    docs = [d for d in tracked_docs(repo) if d.exists() and archive not in d.parents]
+    big = sorted((d for d in docs if kb(d) > cfg["doc_kb"]), key=kb, reverse=True)
     if not big:
         return []
     names = ", ".join(f"{d.relative_to(repo)} ({kb(d):.0f} KB)" for d in big[:6])

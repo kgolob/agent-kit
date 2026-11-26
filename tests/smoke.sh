@@ -63,6 +63,8 @@ echo '{"model":"claude-opus-x"}' | python3 .agents/audit.py --hook | grep -q 'ex
 echo '{"model":"claude-sonnet-x"}' | python3 .agents/audit.py --hook | grep -q . && fail "hook spoke without a finding"
 printf '### Old\n\n- [x] a\n\n### Now\n\n- [ ] b\n' > work-plan.md
 python3 .agents/audit.py | grep -q 'fully ticked sections still in the plan: Old' || fail "finished plan section not found"
+printf '## M1\n\n- [x] a\n\n### M1.1\n\n- [ ] b\n' > work-plan.md
+python3 .agents/audit.py | grep -q 'fully ticked' && fail "parent with open subsections reported as finished"
 grep -q '^model: sonnet$' .claude/agents/token-auditor.md || fail "token-auditor not light"
 grep -q 'model_reasoning_effort = "medium"' .codex/agents/implementer.toml || fail "implementer not standard on Codex"
 grep -q '^model:' .claude/agents/implementer.md && fail "implementer should inherit the Claude session model"
