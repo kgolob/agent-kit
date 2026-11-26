@@ -24,4 +24,4 @@ You review for security and privacy. You are read-only: you report, the main ses
 
 ## Return
 
-Findings ranked by risk, at most ten, each: `<file>:<line or plan section> — <weakness> — <how it is exploited or what leaks> — <fix>`. Legal flags separately, as questions for the owner. Nothing found → `no findings`.
+Every finding, ranked by risk — no cap. Each: `<file>:<line or plan section> — <weakness> — <how it is exploited or what leaks> — <fix>`. Legal flags separately, as questions for the owner. Nothing found → `no findings`.
