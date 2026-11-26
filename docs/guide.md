@@ -85,7 +85,7 @@ Audit limits (`.agent-kit.json`):
 2. **Scoped briefs.** A brief names the plan lines and spec sections to read. Every role is told not to re-open `AGENTS.md` and to read only what its brief names.
 3. **Short runs.** About 6–8 slices per implementer run; the main session writes the next brief.
 4. **Right model per role.** Cost tiers above; the audit catches drift.
-5. **Few review rounds.** One code review per feature plus at most one focused re-review; one UI review; findings batched into one fix run.
+5. **Few review rounds.** One code review per feature; a re-review only when the fixes restructured code; one UI review, a second only for layout changes; small features get one combined review; findings batched into one fix run.
 6. **Quiet tools.** The gate prints summaries; details go to files (e.g. coverage table to `coverage/coverage.txt`). Partial UI checks during development, the full one once per feature.
 7. **Short plan.** Finished milestones move to `docs/plan/`.
 8. **Measure.** The `token-auditor` at each milestone; the main session reports role-run token use at the end of each feature.
