@@ -70,4 +70,5 @@ python3 .agents/audit.py | grep -q 'fully ticked' && fail "parent with open subs
 grep -q '^model: sonnet$' .claude/agents/token-auditor.md || fail "token-auditor not light"
 grep -q 'model_reasoning_effort = "medium"' .codex/agents/implementer.toml || fail "implementer not standard on Codex"
 grep -q '^model:' .claude/agents/implementer.md && fail "implementer should inherit the Claude session model"
+python3 .agents/audit.py --usage 1 >/dev/null || fail "usage report failed"
 echo "smoke ok"

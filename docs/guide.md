@@ -97,6 +97,7 @@ Every turn re-sends the whole conversation, so cost per turn grows with session 
 - One session per step; write `docs/checkpoint.md`, then `/clear` (Claude Code) or `/new` (Codex). `/compact` only when recent decisions are not written down yet.
 - Check what a session holds before a big task: `/context` and `/usage` (Claude Code), `/status` (Codex — shows what is left of the 5-hour and weekly windows).
 - Sub-agents keep noisy work out of the main conversation but do not lower the total: use them for isolation and parallel work, not to save tokens.
+- Measure: `python3 .agents/audit.py --usage [days]` sums this repo's Codex and Claude Code sessions from the local logs (tokens, calls, context per call, waits) and points at polling and oversized contexts. Cost ≈ calls × context per call, so long sessions and loops of short waits dominate; one measured orchestration session ran at ~446k tokens per call.
 - Measure billed usage, not estimated tokens: a change that cuts tool output can still cost more if it adds turns.
 
 ### Host settings (per machine, not in the repo)
