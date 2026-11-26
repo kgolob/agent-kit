@@ -2,6 +2,8 @@
 
 A neutral starter kit of software-development roles for AI coding agents, written once and usable in any repo and with any AI tool — games, apps, CLIs, services. Optional roles (game design, UI, art) are always installed and simply not called when a project does not need them.
 
+**Guide:** [`docs/guide.md`](docs/guide.md) — every role with when it runs and what it returns, what runs automatically (hooks, gate, CI, audit) and when, every script and what it checks, and how token use stays low.
+
 ## Roles
 
 | Role | Core/optional | Does |
@@ -17,6 +19,7 @@ A neutral starter kit of software-development roles for AI coding agents, writte
 | `art-director` | optional | Style guide, asset list, licences |
 | `security-privacy` | optional | Read-only review: data, secrets, money, dependencies, legal flags |
 | `release` | optional | Build, changelog, docs, deploy steps, smoke test |
+| `token-auditor` | optional | Read-only token audit at setup and each milestone: ranked savings that keep quality |
 
 ## Workflow
 
@@ -53,6 +56,7 @@ bin/agent-kit new ~/code/my-game --name "My Game" --kind "web game" --kit web-ui
 bin/agent-kit install ~/code/existing-repo     # add to an existing repo
 bin/agent-kit update ~/code/some-repo          # pull role improvements into a repo
 bin/agent-kit check ~/code/some-repo           # exit 1 when role files are stale
+bin/agent-kit audit ~/code/some-repo           # token audit (--strict: exit 1 on findings)
 bin/agent-kit list
 ```
 
