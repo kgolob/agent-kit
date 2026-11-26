@@ -32,8 +32,8 @@ Every project gets `template/AGENTS.md` as its own `AGENTS.md`. It defines how a
 
 ## How it works across AI tools
 
-- **One source per role:** `agents/<role>.md` — tool-neutral markdown with frontmatter (`name`, `description`, `role`, `capabilities: [read, write, shell, web]`, optional `cost: light`).
-- **Cost:** roles marked `cost: light` (verifier, ui-reviewer — they follow a written checklist) run on a cheaper model: Claude Code `model: sonnet`, Codex `model_reasoning_effort = "medium"`; all others inherit the session's model.
+- **One source per role:** `agents/<role>.md` — tool-neutral markdown with frontmatter (`name`, `description`, `role`, `capabilities: [read, write, shell, web]`, optional `cost: light | standard`).
+- **Cost:** roles marked `cost: light` (verifier, ui-reviewer — they follow a written checklist) run on a cheaper model: Claude Code `model: sonnet`, Codex `model_reasoning_effort = "medium"`; roles marked `cost: standard` (implementer — the plan and the gate carry most of the judgement) keep the session's model in Claude Code and use `model_reasoning_effort = "medium"` in Codex; all others inherit the session's model at high effort.
 - **Generated per repo** by `bin/agent-kit`:
   - `.agents/agents/<role>.md` — neutral copy; any AI can read it and act as the role.
   - `.claude/agents/<role>.md` — Claude Code subagents (capabilities → tool allowlist).
