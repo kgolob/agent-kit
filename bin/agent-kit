@@ -266,7 +266,7 @@ def install(repo: pathlib.Path, kits: list[str], force: bool, values: dict[str, 
     merge_hooks(repo, "SessionStart", AUDIT_HOOK)
     notes = []
     tpl = KIT / "template"
-    for rel in ["AGENTS.md", "work-plan.md", "docs/decisions/README.md"]:
+    for rel in ["AGENTS.md", "work-plan.md", "docs/workflow.md", "docs/decisions/README.md"]:
         dst = repo / rel
         if dst.exists():
             continue
