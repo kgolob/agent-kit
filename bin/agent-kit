@@ -63,6 +63,9 @@ CONTEXT = (
     "- `AGENTS.md` is already in your context (the host loads it): do not open it again with a tool.\n"
     "- Of other documents read only the sections your brief names (find them with headings or grep); "
     "read more only when the brief is not enough.\n"
+    "- Keep tool output small: cap commands whose output size you do not know (`| tail -n 40`, `| head -c 4000`), "
+    "send full logs to a file and read only the failing part, and do not re-read a file you already have.\n"
+    "- Open images (screenshots) only when a check needs your eyes; a report or a text summary usually says enough.\n"
 )
 READONLY = "- You are READ-ONLY: never edit files, commit, or move HEAD. Report; the main session fixes.\n"
 
@@ -266,7 +269,7 @@ def install(repo: pathlib.Path, kits: list[str], force: bool, values: dict[str, 
     merge_hooks(repo, "SessionStart", AUDIT_HOOK)
     notes = []
     tpl = KIT / "template"
-    for rel in ["AGENTS.md", "work-plan.md", "docs/workflow.md", "docs/decisions/README.md"]:
+    for rel in ["AGENTS.md", "work-plan.md", "docs/workflow.md", "docs/checkpoint.md", "docs/decisions/README.md"]:
         dst = repo / rel
         if dst.exists():
             continue

@@ -10,6 +10,7 @@ n=$(ls "$KIT/agents" | wc -l | tr -d ' ')
 for d in .agents/agents .claude/agents .codex/agents; do
   [ "$(ls $d | wc -l | tr -d ' ')" = "$n" ] || fail "$d does not hold $n roles"
 done
+[ -f docs/checkpoint.md ] || fail "checkpoint template missing"
 grep -q "token-auditor" docs/workflow.md || fail "workflow.md missing the roles"
 grep -q '^@AGENTS.md$' CLAUDE.md || fail "CLAUDE.md does not import AGENTS.md"
 grep -q 'ask Tester' AGENTS.md || fail "owner not filled in"

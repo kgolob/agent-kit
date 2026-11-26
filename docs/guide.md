@@ -90,6 +90,28 @@ Audit limits (`.agent-kit.json`):
 7. **Short plan.** Finished milestones move to `docs/plan/`.
 8. **Measure.** The `token-auditor` at each milestone; the main session reports role-run token use at the end of each feature.
 
+### Session hygiene
+
+Every turn re-sends the whole conversation, so cost per turn grows with session length; with prompt caching the static start is cheap, but every tool output and reasoning step is new each time. The biggest savings therefore come from short sessions, small tool output and few re-reads, not from shorter rules alone.
+
+- One session per step; write `docs/checkpoint.md`, then `/clear` (Claude Code) or `/new` (Codex). `/compact` only when recent decisions are not written down yet.
+- Check what a session holds before a big task: `/context` and `/usage` (Claude Code), `/status` (Codex — shows what is left of the 5-hour and weekly windows).
+- Sub-agents keep noisy work out of the main conversation but do not lower the total: use them for isolation and parallel work, not to save tokens.
+- Measure billed usage, not estimated tokens: a change that cuts tool output can still cost more if it adds turns.
+
+### Host settings (per machine, not in the repo)
+
+Codex (`~/.codex/config.toml`; keys present in codex-cli 0.172, check `codex --help` or the config reference for your version):
+
+```toml
+model_reasoning_effort = "medium"          # raise per task when it needs more
+model_verbosity = "low"                    # shorter answers
+tool_output_token_limit = 4000             # how much of one command's output stays in context
+model_auto_compact_token_limit = 120000    # compact before the context gets large; tune to the model
+```
+
+Claude Code: `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (e.g. `50`) in `env` of `~/.claude/settings.json` compacts earlier in noisy sessions; `/model` picks a cheaper model for simple sessions.
+
 ## 6. Changing the kit
 
 Edit `agents/<role>.md`, `lib/audit.py`, `template/` or a kit here; run `tests/smoke.sh`; bump `VERSION`; commit; then `bin/agent-kit update <repo>` in each project. Project-only additions go into that project's `AGENTS.md` → Role notes, never into the kit.
