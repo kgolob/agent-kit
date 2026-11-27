@@ -25,26 +25,30 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(summarize([row]), {
             "input": 200, "cache_read": 160, "cache_write": 36, "output": 10,
             "responses": 2, "median_input": 100, "tool_calls": None, "waits": None,
+            "short_waits": None,
         })
 
     def test_codex_distinguishes_responses_from_parallel_tools_and_unknown_cache_writes(self):
         def count(input_tokens, total):
             return {"type": "event_msg", "payload": {"type": "token_count", "info": {
                 "total_token_usage": total, "last_token_usage": {"input_tokens": input_tokens}}}}
-        def call(name):
-            return {"type": "response_item", "payload": {"type": "function_call", "name": name}}
+        def call(name, **arguments):
+            return {"type": "response_item", "payload": {
+                "type": "function_call", "name": name, "arguments": json.dumps(arguments)}}
         def total(input_tokens, cached, output):
             return {"input_tokens": input_tokens, "cached_input_tokens": cached, "output_tokens": output}
         first = count(100, total(100, 80, 4))
         self.write({"type": "session_meta", "payload": {"cwd": "/repo/work", "agent_role": "reviewer"}},
-                   call("read"), call("wait_agent"), first, first, call("write"),
+                   call("read"), call("wait_agent", timeout_ms=60000), first, first, call("write"),
+                   call("wait_agent", timeout_ms=1800000), call("sleep", duration_ms=45000),
                    count(180, total(280, 220, 10)))
         self.assertIsNone(codex_session(self.path, ["/repo/wo"]))
         row = codex_session(self.path, ["/repo"])
         self.assertEqual(row.role, "reviewer")
         self.assertEqual(summarize([row]), {
             "input": 280, "cache_read": 220, "cache_write": None, "output": 10,
-            "responses": 2, "median_input": 140, "tool_calls": 3, "waits": 1,
+            "responses": 2, "median_input": 140, "tool_calls": 5, "waits": 3,
+            "short_waits": 2,
         })
 
     def test_codex_fork_keeps_its_own_role_when_the_parent_meta_is_embedded(self):
@@ -64,6 +68,7 @@ class UsageTest(unittest.TestCase):
         self.assertEqual(summarize(external_sessions(self.path)), {
             "input": 400, "cache_read": None, "cache_write": None, "output": None,
             "responses": 2, "median_input": 200, "tool_calls": None, "waits": None,
+            "short_waits": None,
         })
 
     def test_invalid_external_input_identifies_the_line(self):

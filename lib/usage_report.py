@@ -10,7 +10,21 @@ import time
 from collections import defaultdict
 from dataclasses import dataclass
 
-METRICS = ("input", "cache_read", "cache_write", "output", "tool_calls", "waits")
+METRICS = ("input", "cache_read", "cache_write", "output", "tool_calls", "waits", "short_waits")
+WAIT_TOOLS = {"wait", "wait_agent", "wait_for_agent", "sleep"}
+# A wait that returns before the work does costs a whole response at full context. A wait
+# on an agent returns the moment the agent finishes, so a long timeout costs nothing extra.
+LONG_WAIT_MS = 600_000
+
+
+def is_short_wait(name, arguments):
+    if name == "sleep":
+        return True
+    try:
+        timeout = json.loads(arguments or "{}").get("timeout_ms")
+    except (ValueError, AttributeError):
+        timeout = None
+    return not isinstance(timeout, (int, float)) or timeout < LONG_WAIT_MS
 
 
 @dataclass
@@ -53,7 +67,7 @@ def from_responses(source, role, responses):
 def codex_session(path, roots):
     meta, total = {}, None
     response_input = []
-    tool_calls = waits = 0
+    tool_calls = waits = short_waits = 0
     for _, row in json_rows(path):
         payload = row.get("payload")
         if not isinstance(payload, dict):
@@ -70,9 +84,10 @@ def codex_session(path, roots):
             "function_call", "custom_tool_call", "local_shell_call",
         ):
             tool_calls += 1
-            waits += (payload.get("name") or "").split("__")[-1] in {
-                "wait", "wait_agent", "wait_for_agent",
-            }
+            name = (payload.get("name") or "").split("__")[-1]
+            if name in WAIT_TOOLS:
+                waits += 1
+                short_waits += is_short_wait(name, payload.get("arguments"))
     cwd = meta.get("cwd")
     if not total or not cwd or not any(pathlib.Path(cwd).is_relative_to(root) for root in roots):
         return None
@@ -84,6 +99,7 @@ def codex_session(path, roots):
         "output": total.get("output_tokens"),
         "tool_calls": tool_calls,
         "waits": waits,
+        "short_waits": short_waits,
     }, response_input)
 
 
@@ -165,11 +181,17 @@ def report(rows):
         "responses": "responses", "input": "input", "cache_read": "cache reads",
         "cache_write": "cache writes", "output": "output", "median_input": "median input per response",
         "tool_calls": "tool calls", "waits": "direct wait calls",
+        "short_waits": "waits under 10 minutes",
     }
+    short = 0
     for (source, role), sessions in sorted(groups.items()):
         summary = summarize(sessions)
         values = [f"{label} {format_measurement(summary[key])}" for key, label in labels.items()]
         print(f"{source} {role} ({len(sessions)} sessions): " + ", ".join(values))
+        short += summary["short_waits"] or 0
+    if short:
+        print(f"hint: {short:,} waits returned before the work did, each a full response — "
+              "wait on an agent once with timeout_ms 1800000 and wait again on timeout; never sleep")
 
 
 def format_measurement(value):

@@ -56,7 +56,7 @@ CODEX_PREAMBLE = """\
 You are running in OpenAI Codex as the {name} role. These instructions are tool-neutral:
 - Project instructions are in AGENTS.md (Codex loads it); read your section under Role notes.
 - Editing files is `apply_patch`; reading, searching and running commands is the shell.
-- Sub-agents are `spawn_agent` + `wait_agent` (with a timeout). Never poll in the shell.
+- Sub-agents are `spawn_agent` + `wait_agent` with `timeout_ms: 1800000`; on a timeout, wait again. Never sleep or poll.
 - A skill named here (e.g. clean-code) is in `.agents/skills/<name>/SKILL.md`: read it and follow it.
 {context}{readonly}
 ---
@@ -66,6 +66,8 @@ CONTEXT = (
     "- `AGENTS.md` is already in your context (the host loads it): do not open it again with a tool.\n"
     "- Of other documents read only the sections your brief names (find them with headings or grep); "
     "read more only when the brief is not enough.\n"
+    "- One command per question, not per file: read several files or sections in one call and chain "
+    "independent checks (`a && b`), so one response does what several would.\n"
     "- Keep tool output small: cap commands whose output size you do not know (`| tail -n 40`, `| head -c 4000`), "
     "send full logs to a file and read only the failing part, and do not re-read a file you already have.\n"
     "- Open images (screenshots) only when a check needs your eyes; a report or a text summary usually says enough.\n"

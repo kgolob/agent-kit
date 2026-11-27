@@ -10,7 +10,7 @@ You implement features test-first. `AGENTS.md` is your rulebook: follow Project 
 
 ## Input
 
-The feature's section in the work plan and the design notes or UI specs it points to — read only the sections your brief names, not whole documents. No section → stop and return `plan-invalid: no plan entry`. When the brief names a set of slices, build those and stop.
+The feature's section in the work plan and the design notes or UI specs it points to — read only the sections your brief names, not whole documents. No section → stop and return `plan-invalid: no plan entry`. Build the slices the brief names — at most 3 — and stop; the next batch goes to a fresh implementer.
 
 Keep tool output short: run single test files while working and the full gate before each commit, and read only the failing part of long output.
 
