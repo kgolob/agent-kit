@@ -9,6 +9,20 @@ Heuristics from Robert C. Martin's *Clean Code: A Handbook of Agile Software Cra
 
 The one test behind all of them: *can the next reader change this safely and quickly?* Clean code reads like well-written prose, does one thing at each level, and hides nothing surprising.
 
+**Read only what you need.** The checklist below is enough for the refactor step of a slice. Open one section by its heading (`sed -n '/^## Functions/,/^## /p' SKILL.md`) when a point is unclear or when reviewing that aspect, and `references/` only for a concrete question. Read this file once per run, not once per slice.
+
+## Checklist
+
+- **Names** say why it exists; no noise words, no encodings; one word per concept; booleans read as questions.
+- **Functions** do one thing at one level of abstraction; 0–2 arguments, no flag arguments; no hidden side effects; a command or a query, not both.
+- **Comments** only for what the code cannot say (a constraint, a why, a warning) — never narration or history.
+- **Duplication**: two copies may be chance; extract on the third.
+- **Errors**: kept apart from the happy path, with context; no null returned or passed.
+- **Boundaries**: third-party APIs wrapped at the edge, their types kept out of the core.
+- **Modules**: one reason to change; dependencies on abstractions where things change (storage, time, randomness, network).
+- **Tests**: one concept each, a title that states it, as clean as production code.
+- **Refactor** only while green, in small steps, tests after each; never mixed with a behaviour change.
+
 ## When to apply
 
 - **Refactor step of a TDD slice** — only while green, in small steps, tests run after each. Never mix a cleanup with a behaviour change in one step.

@@ -7,6 +7,8 @@ description: How to make a project's rules mechanical and keep quality from drif
 
 A rule that only an agent or a reviewer remembers will be broken. Every rule a tool can check goes into **one gate command** that the pre-commit hook and CI both run, so it holds no matter which person or AI wrote the code. Reviews then spend their time on what tools cannot see. The project's `AGENTS.md` names the actual commands (Project profile).
 
+**Read only what you need.** Sections are independent: open the one for the task at hand by its heading (gate, errors, text, budgets, dependencies, mutation testing), the new-project checklist at the end when setting one up, and `references/` only for a concrete recipe.
+
 ## 1. The gate
 
 One command (e.g. `npm run check`, `make check`, `just check`) runs, cheapest first:

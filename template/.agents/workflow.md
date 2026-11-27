@@ -29,7 +29,7 @@ Design roles can run in parallel. Review, UI check and verification run once per
 
 - Before launching a role, check that its required decisions and evidence are ready.
 - Name the worktree and branch, base commit and diff scope, slice, acceptance checks, and exact plan or spec sections. Include decisions made in chat and paths to existing results.
-- Use the role's neutral file in `.agents/agents/` and its required skills in `.agents/skills/`. Load `AGENTS.md` if the host has not already supplied it. Apply project workflow notes in `docs/workflow.md`.
+- Use the role's neutral file in `.agents/agents/` and its required skills in `.agents/skills/`. `AGENTS.md` is already in your context (the host loads it): never open it with a tool — to find a section, use what you have. Load it only on a host that does not. Apply project workflow notes in `docs/workflow.md`.
 - Run each role in a fresh session when isolation helps. A native adapter may launch it, or a person or coordinator can give the same brief to a separate chat. Use a fresh context for independent review. For roles able to share a context, keep the task boundaries and checks distinct.
 - **Implementer runs: at most 3 slices each.** Brief a fresh implementer for the next batch rather than sending more slices to one that has returned: every further message to it re-reads its whole history, and a fresh start costs less once a run has built a few slices.
 - **Keep the coordinating context small.** Read a role's one-line return and its evidence paths, not its diff, logs or transcript; open a file only to decide something. Start a new coordinating session per feature (or sooner when its context passes ~150k tokens), from `docs/checkpoint.md`.

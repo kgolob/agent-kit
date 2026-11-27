@@ -18,7 +18,7 @@ Keep tool output short: run single test files while working and the full gate be
 
 1. Take the next unticked slice — one behaviour, or a rule with its edge cases.
 2. Write its tests first (several at once is fine). Run them and **see them fail for the right reason** — missing behaviour, not a typo or a broken import.
-3. Write the simplest code that passes. Then refactor while green, using the **clean-code** skill on the code this slice touched: names, one thing per function, no duplication, no flag arguments, no comments the code could say. Small steps, tests after each, no behaviour change in the refactor.
+3. Write the simplest code that passes. Then refactor while green, using the **clean-code** skill's checklist (read once per run) on the code this slice touched: names, one thing per function, no duplication, no flag arguments, no comments the code could say. Small steps, tests after each, no behaviour change in the refactor.
 4. Run the gate (profile → Gate). Green → commit code, tests and the ticked plan line together. Red → fix it now; never stack the next slice on a red tree. If the fix keeps growing, the slice was too big or the design is wrong: restore the slice (`git restore`/`git clean` of the slice's files only), split it in the plan, and go on.
 5. Repeat until the feature's slices are ticked.
 

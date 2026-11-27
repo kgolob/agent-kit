@@ -7,6 +7,16 @@ description: Software design rules for structure and size — repository and fol
 
 Language-neutral rules for how code is organised. The project's `AGENTS.md` wins where it differs (its **Structure** section names the actual folders and limits). Use with the `clean-code` skill, which covers names, functions and comments.
 
+**Read only what you need.** The checklist covers placing code and keeping units small. Open one section by its heading when choosing a pattern, proposing a layout or reviewing structure, and `references/` only for a concrete question. Read this file once per run.
+
+## Checklist
+
+- Code goes by feature, layered inside; dependencies point inward (UI and I/O depend on logic, never the reverse); features are used through their entry point.
+- No `utils`, `helpers`, `common` or `misc` — shared code lives in a module named for its purpose.
+- Units stay small and single-purpose (the project's Structure section has the limits); split a unit at its limit before adding to it, in its own slice.
+- No god classes, modules or components; no singletons or global mutable state.
+- A design pattern only for a problem the code has now, named in the code.
+
 ## The goal
 
 A reader finds code where they expect it, understands one file without opening ten others, and changes one thing in one place. Every rule below serves that.
