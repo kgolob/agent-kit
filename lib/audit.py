@@ -5,6 +5,7 @@
     python3 .agents/audit.py --strict   exit 1 when there are findings (CI)
     python3 .agents/audit.py --usage [DAYS]  token use of this repo's sessions (Codex and
                                         Claude Code logs on this machine), default 1 day
+    python3 .agents/audit.py --usage --jsonl FILE  usage from a host-neutral export
     python3 .agents/audit.py --hook     session-start hook: reads the hook's JSON on stdin, checks
                                         only the models, prints only when one is wrong
 
@@ -16,13 +17,13 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-import os
 import subprocess
 import sys
-import time
+
+from usage_report import external_sessions, local_sessions, report
 
 DEFAULTS = {
-    "always_loaded_kb": 20,
+    "always_loaded_kb": 10,
     "plan_lines": 300,
     "doc_kb": 40,
     "plan_file": "work-plan.md",
@@ -57,8 +58,8 @@ def always_loaded(repo: pathlib.Path, limit: float) -> list[str]:
     if total <= limit:
         return []
     return [
-        f"always-loaded rules are {total:.0f} KB (~{total * 256:.0f} tokens) in every session and every agent run "
-        f"(limit {limit} KB) → move reference detail (long lists, tool internals, examples) into docs/ files the rules point to"
+        f"always-loaded rules are {total:.0f} KiB of startup instruction files "
+        f"(limit {limit} KiB) → move reference detail (long lists, tool internals, examples) into docs/ files the rules point to"
     ]
 
 
@@ -146,84 +147,6 @@ def session_model(hook_input: dict, cfg: dict) -> list[str]:
     return [f"this session runs on {model}; the project expects {' or '.join(allowed)} → switch the model before starting work"]
 
 
-def worktrees(repo: pathlib.Path) -> list[str]:
-    r = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain"], capture_output=True, text=True)
-    return [l.split(" ", 1)[1] for l in r.stdout.splitlines() if l.startswith("worktree ")] or [str(repo)]
-
-
-def recent(folder: pathlib.Path, days: float) -> list[pathlib.Path]:
-    cutoff = time.time() - days * 86400
-    return [f for f in folder.rglob("*.jsonl") if f.stat().st_mtime >= cutoff] if folder.exists() else []
-
-
-def codex_session(path: pathlib.Path, roots: list[str]) -> dict | None:
-    meta, usage, calls, waits = {}, None, 0, 0
-    for line in path.open(errors="ignore"):
-        try:
-            d = json.loads(line)
-        except ValueError:
-            continue
-        p = d.get("payload") if isinstance(d.get("payload"), dict) else {}
-        if d.get("type") == "session_meta":
-            meta = p
-        elif p.get("type") == "token_count" and p.get("info"):
-            usage = p["info"]["total_token_usage"]
-        elif d.get("type") == "response_item" and p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
-            calls += 1
-            waits += (p.get("name") or "").startswith("wait")
-    if not usage or not any(str(meta.get("cwd", "")).startswith(r) for r in roots):
-        return None
-    role = meta.get("agent_role") or ("sub-agent" if "subagent" in json.dumps(meta.get("source")) else "main")
-    return {"host": "codex", "role": role, "total": usage["total_tokens"], "cached": usage["cached_input_tokens"],
-            "out": usage["output_tokens"], "calls": calls, "waits": waits}
-
-
-def claude_session(path: pathlib.Path) -> dict:
-    total = cached = out = calls = 0
-    for line in path.open(errors="ignore"):
-        try:
-            d = json.loads(line)
-        except ValueError:
-            continue
-        u = (d.get("message") or {}).get("usage") if d.get("type") == "assistant" else None
-        if u:
-            calls += 1
-            inp = u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
-            total += inp + u.get("output_tokens", 0)
-            cached += u.get("cache_read_input_tokens", 0)
-            out += u.get("output_tokens", 0)
-    role = "sub-agent" if "subagents" in path.parts or path.name.startswith("agent-") else "main"
-    return {"host": "claude", "role": role, "total": total, "cached": cached, "out": out, "calls": calls, "waits": 0}
-
-
-def usage(repo: pathlib.Path, days: float) -> None:
-    roots = worktrees(repo)
-    rows = [r for f in recent(pathlib.Path.home() / ".codex/sessions", days) if (r := codex_session(f, roots))]
-    for root in roots:
-        folder = pathlib.Path.home() / ".claude/projects" / re.sub(r"[^A-Za-z0-9]", "-", root)
-        rows += [r for f in recent(folder, days) if (r := claude_session(f))["total"]]
-    if not rows:
-        print(f"no sessions for this repo in the last {days:g} day(s)")
-        return
-    m = lambda n: f"{n / 1e6:.1f}M"
-    total = sum(r["total"] for r in rows)
-    print(f"last {days:g} day(s): {len(rows)} sessions, {m(total)} tokens ({sum(r['cached'] for r in rows) * 100 // max(total, 1)} % cached input, {m(sum(r['out'] for r in rows))} output)")
-    groups: dict = {}
-    for r in rows:
-        g = groups.setdefault((r["host"], r["role"]), [0, 0, 0, 0])
-        g[0] += 1; g[1] += r["total"]; g[2] += r["calls"]; g[3] += r["waits"]
-    for (host, role), (n, tot, calls, waits) in sorted(groups.items(), key=lambda x: -x[1][1]):
-        ctx = f", ~{tot // max(calls, 1) // 1000}k per call" if calls else ""
-        print(f"  {m(tot):>7}  {host:6} {role:16} {n:3} sessions, {calls} calls{ctx}" + (f", {waits} waits" if waits else ""))
-    hints = []
-    if any(r["waits"] > 20 for r in rows):
-        hints.append("a session waited more than 20 times: wait once with a long timeout instead of polling")
-    if any(r["calls"] and r["total"] / r["calls"] > 100_000 for r in rows):
-        hints.append("calls average over 100k tokens of context: shorter sessions and runs, compact earlier, cap tool output")
-    for h in hints:
-        print("  → " + h)
-
-
 def audit(repo: pathlib.Path, hook_input: dict, hook: bool) -> list[str]:
     cfg = config(repo)
     models = session_model(hook_input, cfg) + role_models(repo) + host_settings(repo)
@@ -241,8 +164,20 @@ def main() -> None:
     args = sys.argv[1:]
     repo = pathlib.Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or ".")
     if "--usage" in args:
-        rest = args[args.index("--usage") + 1 :]
-        usage(repo, float(rest[0]) if rest and rest[0].replace(".", "").isdigit() else 1)
+        try:
+            rest = args[args.index("--usage") + 1 :]
+            if len(rest) == 2 and rest[0] == "--jsonl":
+                rows = external_sessions(pathlib.Path(rest[1]))
+            elif len(rest) <= 1:
+                days = float(rest[0]) if rest else 1
+                if not 0 < days < float("inf"):
+                    raise ValueError("usage window must be positive and finite")
+                rows = local_sessions(repo, days)
+            else:
+                raise ValueError("use --usage [DAYS] or --usage --jsonl FILE")
+            report(rows)
+        except (OSError, ValueError) as error:
+            sys.exit(str(error))
         return
     hook_input = {}
     if "--hook" in args:

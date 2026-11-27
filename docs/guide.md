@@ -6,8 +6,8 @@ The README says what the kit is and how to install it. This guide explains how a
 
 | Piece | Where in a project | Read or run by |
 |---|---|---|
-| Rulebook | `AGENTS.md` (`CLAUDE.md` = `@AGENTS.md`) | Loaded automatically into every session and every role run. Keep it small (the audit warns above 20 KB). |
-| Workflow | `docs/workflow.md` | The orchestrating session only: which role runs when, token budget, how to call a role. |
+| Rulebook | `AGENTS.md` (`CLAUDE.md` = `@AGENTS.md`) | Load when the host does not supply it. The audit warns above 10 KiB by default. |
+| Workflow | `.agents/workflow.md` (generated), `docs/workflow.md` (local notes) | The coordinating session. |
 | Product plan | `PLAN.md` | Planner, designers, architect. |
 | Work plan | `work-plan.md`; finished milestones in `docs/plan/` | Main session and implementer — only the sections a brief names. |
 | Decisions | `docs/decisions/NNNN-*.md` | Architect; anyone changing a layer. |
@@ -74,31 +74,24 @@ The owner is not a role but a step: open questions go to them, and nothing is bu
 Audit limits (`.agent-kit.json`):
 
 ```json
-{ "audit": { "always_loaded_kb": 20, "plan_lines": 300, "doc_kb": 40, "plan_file": "work-plan.md", "archive_dir": "docs/plan", "session_models": ["opus"] } }
+{ "audit": { "always_loaded_kb": 10, "plan_lines": 300, "doc_kb": 40, "plan_file": "work-plan.md", "archive_dir": "docs/plan", "session_models": ["opus"] } }
 ```
 
 `session_models` is empty by default (no session-model check). The check needs the host to pass the model to the session-start hook; when it does not, that check stays silent.
 
 ## 5. Keeping token use low
 
-1. **Small always-loaded rules.** `AGENTS.md` is in every session and every role run. Orchestration lives in `docs/workflow.md`; tool internals live next to the tools.
-2. **Scoped briefs.** A brief names the plan lines and spec sections to read. Every role is told not to re-open `AGENTS.md` and to read only what its brief names.
-3. **Short runs.** About 6–8 slices per implementer run; the main session writes the next brief.
-4. **Right model per role.** Cost tiers above; the audit catches drift.
-5. **Few review rounds.** One code review per feature; a re-review only when the fixes restructured code; one UI review, a second only for layout changes; small features get one combined review; findings batched into one fix run.
-6. **Quiet tools.** The gate prints summaries; details go to files (e.g. coverage table to `coverage/coverage.txt`). Partial UI checks during development, the full one once per feature.
-7. **Short plan.** Finished milestones move to `docs/plan/`.
-8. **Measure.** The `token-auditor` at each milestone; the main session reports role-run token use at the end of each feature.
+Use [the generated workflow](../template/.agents/workflow.md) for short briefs, scoped reads and context handoffs. Keep startup rules small and move examples into project reference files. Evaluate changes using comparable work and record the outcome of the same quality checks.
 
-### Session hygiene
+### Usage export format
 
-Every turn re-sends the whole conversation, so cost per turn grows with session length; with prompt caching the static start is cheap, but every tool output and reasoning step is new each time. The biggest savings therefore come from short sessions, small tool output and few re-reads, not from shorter rules alone.
+`python3 .agents/audit.py --usage [DAYS]` reads supported local logs for the repository and its worktrees. The window selects logs modified in that period and reports their full session totals. To audit usage from any tool that can export counters, pass its data to `python3 .agents/audit.py --usage --jsonl FILE`. Export one JSON object per model response:
 
-- One session per step; write `docs/checkpoint.md`, then `/clear` (Claude Code) or `/new` (Codex). `/compact` only when recent decisions are not written down yet.
-- Check what a session holds before a big task: `/context` and `/usage` (Claude Code), `/status` (Codex — shows what is left of the 5-hour and weekly windows).
-- Sub-agents keep noisy work out of the main conversation but do not lower the total: use them for isolation and parallel work, not to save tokens.
-- Measure: `python3 .agents/audit.py --usage [days]` sums this repo's Codex and Claude Code sessions from the local logs (tokens, calls, context per call, waits) and points at polling and oversized contexts. Cost ≈ calls × context per call, so long sessions and loops of short waits dominate; one measured orchestration session ran at ~446k tokens per call.
-- Measure billed usage, not estimated tokens: a change that cuts tool output can still cost more if it adds turns.
+```json
+{"source":"my-tool","session":"session-12","role":"implementer","response_id":"response-3","input":1800,"cache_read":1500,"cache_write":100,"output":84,"tool_calls":2,"waits":0}
+```
+
+`source`, `session`, `role` and `response_id` are required strings. Repeat snapshots for the same response replace earlier snapshots. `input` is the full input count, including cached reads and writes where the host counts them as input. Each numeric field is a nonnegative integer or can be omitted when unavailable. Reported totals and medians are unknown when a required measurement is unavailable in that group. Tool counts and direct waits are separate from model responses. The output reports raw usage, with no price conversion.
 
 ### Host settings (per machine, not in the repo)
 
@@ -115,4 +108,4 @@ Claude Code: `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` (e.g. `50`) in `env` of `~/.claud
 
 ## 6. Changing the kit
 
-Edit `agents/<role>.md`, `lib/audit.py`, `template/` or a kit here; run `tests/smoke.sh`; bump `VERSION`; commit; then `bin/agent-kit update <repo>` in each project. Project-only additions go into that project's `AGENTS.md` → Role notes, never into the kit.
+Edit `agents/<role>.md`, `lib/audit.py`, `template/` or a kit here; run `tests/smoke.sh`; bump `VERSION`; commit; then `bin/agent-kit update <repo>` in each project. Project role notes go in `AGENTS.md`; workflow decisions go in `docs/workflow.md`. For an older install, point its coordinator at `.agents/workflow.md` and keep only project-specific decisions in its existing notes.

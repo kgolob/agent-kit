@@ -1,6 +1,6 @@
 # Resume checkpoint
 
-Updated at the end of every session, or before starting a fresh one. A new session reads this first and checks it against `git log` and `git status` before acting.
+Update before handing off to a fresh session when the next action or available evidence changed. A new session reads this first and checks it against `git log` and `git status` before acting.
 
 - **Where:** worktree and branch
 - **Last relevant commit:** `<sha>` — what it did

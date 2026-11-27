@@ -4,14 +4,41 @@ KIT="$(cd "$(dirname "$0")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 
-"$KIT/bin/agent-kit" new "$T/p" --name P --kind "web game" --owner Tester --kit web-ui-check >/dev/null
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$KIT" python3 "$KIT/tests/usage.py"
+"$KIT/bin/agent-kit" new "$T/neutral" --name Neutral --kind library --owner Tester --kit web-ui-check >/dev/null
+(
+  cd "$T/neutral"
+  [ ! -e .claude ] && [ ! -e .codex ] && [ ! -e CLAUDE.md ] || fail "neutral install added native files"
+  [ -f scripts/ui-check-gate.mjs ] || fail "neutral install missed the standalone UI gate"
+  grep -q '.agents/workflow.md' AGENTS.md || fail "startup rules do not link to workflow"
+  grep -q 'fresh session' .agents/workflow.md || fail "missing plain-session fallback"
+  grep -q 'Project profile' .agents/agents/implementer.md || fail "neutral implementer missing"
+  echo 'local decision' >> docs/workflow.md
+  echo 'stale' >> .agents/workflow.md
+  "$KIT/bin/agent-kit" check . >/dev/null && fail "stale shared workflow not detected"
+  "$KIT/bin/agent-kit" update . >/dev/null
+  "$KIT/bin/agent-kit" check . >/dev/null || fail "neutral update left generated files stale"
+  grep -q 'local decision' docs/workflow.md || fail "local workflow notes changed"
+  printf '%s\n' '{"source":"other","role":"main","session":"s","response_id":"r","input":3}' > "$T/usage.jsonl"
+  python3 .agents/audit.py --usage --jsonl "$T/usage.jsonl" | grep -q 'responses 1, input 3, cache reads unknown'
+  python3 .agents/audit.py --strict >/dev/null
+  "$KIT/bin/agent-kit" update . --host codex >/dev/null
+  [ -f .codex/agents/reviewer.toml ] && [ ! -e .claude ] || fail "selected adapter was not isolated"
+  grep -q ui-check-gate .codex/hooks.json || fail "adapter did not add hook for installed kit"
+  "$KIT/bin/agent-kit" check . >/dev/null || fail "selected adapter stale"
+)
+
+"$KIT/bin/agent-kit" new "$T/p" --name P --kind "web game" --owner Tester --kit web-ui-check --host claude --host codex >/dev/null
 cd "$T/p"
 n=$(ls "$KIT/agents" | wc -l | tr -d ' ')
 for d in .agents/agents .claude/agents .codex/agents; do
   [ "$(ls $d | wc -l | tr -d ' ')" = "$n" ] || fail "$d does not hold $n roles"
 done
 [ -f docs/checkpoint.md ] || fail "checkpoint template missing"
-grep -q "token-auditor" docs/workflow.md || fail "workflow.md missing the roles"
+grep -q "token-auditor" .agents/workflow.md || fail "workflow.md missing the roles"
+python3 -c 'import json; from pathlib import Path; p=Path(".agent-kit.json"); d=json.loads(p.read_text()); del d["hosts"]; p.write_text(json.dumps(d))'
+"$KIT/bin/agent-kit" update . >/dev/null
+python3 -c 'import json; assert json.load(open(".agent-kit.json"))["hosts"] == ["claude", "codex"]'
 grep -q '^@AGENTS.md$' CLAUDE.md || fail "CLAUDE.md does not import AGENTS.md"
 grep -q 'ask Tester' AGENTS.md || fail "owner not filled in"
 grep -q '{{' AGENTS.md work-plan.md && fail "unfilled placeholder"
@@ -60,7 +87,7 @@ sed -i.bak 's/^model: sonnet$/model: opus/' .claude/agents/verifier.md
 python3 .agents/audit.py --strict >/dev/null && fail "model drift not reported"
 echo '{"model":"claude-opus"}' | python3 .agents/audit.py --hook | grep -q 'verifier: Claude model' || fail "hook mode misses drift"
 "$KIT/bin/agent-kit" update . >/dev/null
-printf '{"audit":{"session_models":["sonnet"]}}' > .agent-kit.json
+python3 -c 'import json; from pathlib import Path; p=Path(".agent-kit.json"); d=json.loads(p.read_text()); d["audit"]={"session_models":["sonnet"]}; p.write_text(json.dumps(d))'
 echo '{"model":"claude-opus-x"}' | python3 .agents/audit.py --hook | grep -q 'expects sonnet' || fail "wrong session model not reported"
 echo '{"model":"claude-sonnet-x"}' | python3 .agents/audit.py --hook | grep -q . && fail "hook spoke without a finding"
 printf '### Old\n\n- [x] a\n\n### Now\n\n- [ ] b\n' > work-plan.md

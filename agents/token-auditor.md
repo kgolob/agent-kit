@@ -16,13 +16,9 @@ Run `python3 .agents/audit.py`. Every finding it prints goes into your report as
 
 ## 2. Where the tokens went
 
-Measure, do not read: write a throwaway script (in a scratch folder, never committed) that sums usage from the local session logs the host keeps, and print only totals.
+Use `python3 .agents/audit.py --usage [DAYS]` or pass an exported counter file via `--usage --jsonl FILE`. Compare model responses, median input, output, cache reads and cache writes by role. Use the reported tool and direct wait counts where available. Where usage is unavailable, report it as unknown and use Git to count commits and review rounds.
 
-- Claude Code: the session transcripts under `~/.claude/projects/<project path with / as ->/` (JSON lines; assistant messages carry `usage` with input, cache and output tokens; sub-agent runs are their own files or entries) — sum per role (sub-agent type) and per session.
-- Codex: the session logs under `~/.codex/sessions/` (JSON lines with token counts) — sum per session.
-- No logs available → say so and use `git log` instead: commits per feature, review and fix rounds (commits after the review commit), how many runs a feature took.
-
-Look for: the share of each role; review or UI review rounds above the project's limit; implementer runs much longer than the others (a long run re-reads its growing history); fix runs that each handled one finding; repeated full UI checks or full test runs during development; sessions that opened with large file reads.
+Look for: the share of each role; review or UI review rounds above the project's limit; implementer runs much longer than the others (long runs with growing input per response); fix runs that each handled one finding; repeated full UI checks or full test runs during development; sessions that opened with large file reads.
 
 ## 3. Structure that costs on every run
 

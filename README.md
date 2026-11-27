@@ -35,25 +35,19 @@ Every project gets `template/AGENTS.md` as its own `AGENTS.md`. It defines how a
 
 ## How it works across AI tools
 
-- **One source per role:** `agents/<role>.md` — tool-neutral markdown with frontmatter (`name`, `description`, `role`, `capabilities: [read, write, shell, web]`, optional `cost: light | standard`).
-- **Cost:** roles marked `cost: light` (verifier, ui-reviewer — they follow a written checklist) run on a cheaper model: Claude Code `model: sonnet`, Codex `model_reasoning_effort = "medium"`; roles marked `cost: standard` (implementer — the plan and the gate carry most of the judgement) keep the session's model in Claude Code and use `model_reasoning_effort = "medium"` in Codex; all others inherit the session's model at high effort.
-- **Token audit:** `.agents/audit.py` (generated from `lib/audit.py`; `agent-kit audit [--strict]`) reports role models or effort that drifted from their tier, settings that override the tiers, always-loaded rules over 20 KB, a work plan over 300 lines or with finished sections, and docs over 40 KB (limits and the expected session models in `.agent-kit.json` → `audit`). A session-start hook (Claude Code and Codex) runs only its model checks and prints nothing when they pass. The `token-auditor` role (light) runs it at setup and each milestone wrap-up, measures where tokens went from the local session logs, and proposes ranked savings.
-- **Context:** every generated role is told that `AGENTS.md` is already in its context (no second read), to read only the document sections its brief names, to cap unknown-size command output, not to re-read files, and to open screenshots only when a check needs eyes. Projects get `docs/checkpoint.md` for short sessions that resume cleanly; `docs/guide.md` → Session hygiene lists the host settings for Codex and Claude Code.
-- **Generated per repo** by `bin/agent-kit`:
-  - `.agents/agents/<role>.md` — neutral copy; any AI can read it and act as the role.
-  - `.claude/agents/<role>.md` — Claude Code subagents (capabilities → tool allowlist).
-  - `.codex/agents/<role>.toml` — Codex custom agents (read-only roles told so in the instructions; Codex has no per-agent tool list).
-- **Project rules in `AGENTS.md`** — read natively by Codex, Cursor, Copilot, Gemini CLI (configurable) and others; `CLAUDE.md` is just `@AGENTS.md`. Roles read the **Project profile** (gate command, plan files, UI check, roles in use) and their own **Role notes** section, so the generated role files never hold project specifics and can be overwritten by `update`.
-- **Hooks** (kits) are written for Claude (`.claude/settings.json`) and Codex (`.codex/hooks.json`) — same events, same JSON on stdin, exit 2 to block.
+The default install uses plain files and project commands. Open `AGENTS.md` if the host does not load it, then follow `.agents/workflow.md` as the coordinator. A role can run in a separate chat with the same brief. Its instructions and skills are under `.agents/agents/` and `.agents/skills/`. The owner keeps project rules in `AGENTS.md` and local workflow decisions in `docs/workflow.md`. Updates refresh the generated workflow, roles, skills and audit, and preserve these project-owned files.
 
-Adding another tool: add a renderer in `render()` in `bin/agent-kit` for its agent format; if it has no sub-agents, nothing is needed — `AGENTS.md` tells it to read `.agents/agents/<role>.md`.
+Enable native integration with `--host claude`, `--host codex`, or both on `new`, `install` or `update`. Enabled adapters add native roles, host-specific model or effort defaults and hooks. Updating a previously installed project preserves its existing generated adapters. Project checks remain runnable directly.
+
+`python3 .agents/audit.py` checks instruction sizes, plans and configured model policies. For token measurements use `--usage [DAYS]` for local Codex or Claude Code logs or `--usage --jsonl FILE` for an export from another host. See the [usage format](docs/guide.md#usage-export-format).
 
 ## Use
 
 ```
 bin/agent-kit link-skills                       # once: the agent-kit skill for Claude Code and Codex
 bin/agent-kit new ~/code/my-game --name "My Game" --kind "web game" --kit web-ui-check
-bin/agent-kit install ~/code/existing-repo     # add to an existing repo
+bin/agent-kit install ~/code/existing-repo     # neutral install
+bin/agent-kit update ~/code/existing-repo --host codex  # optionally add Codex integration
 bin/agent-kit update ~/code/some-repo          # pull role improvements into a repo
 bin/agent-kit check ~/code/some-repo           # exit 1 when role files are stale
 bin/agent-kit audit ~/code/some-repo           # token audit (--strict: exit 1 on findings)
