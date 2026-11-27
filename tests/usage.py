@@ -47,6 +47,15 @@ class UsageTest(unittest.TestCase):
             "responses": 2, "median_input": 140, "tool_calls": 3, "waits": 1,
         })
 
+    def test_codex_fork_keeps_its_own_role_when_the_parent_meta_is_embedded(self):
+        usage = {"type": "event_msg", "payload": {"type": "token_count", "info": {
+            "total_token_usage": {"input_tokens": 50, "cached_input_tokens": 40, "output_tokens": 2},
+            "last_token_usage": {"input_tokens": 50}}}}
+        self.write({"type": "session_meta", "payload": {"cwd": "/repo", "agent_role": "verifier"}},
+                   {"type": "session_meta", "payload": {"cwd": "/repo", "source": "cli"}},
+                   usage)
+        self.assertEqual(codex_session(self.path, ["/repo"]).role, "verifier")
+
     def test_external_input_carries_explicit_zero_and_unknown_separately(self):
         common = {"source": "other", "session": "s", "role": "implementer"}
         self.write({**common, "response_id": "r1", "input": 99, "output": 3},

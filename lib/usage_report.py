@@ -59,7 +59,7 @@ def codex_session(path, roots):
         if not isinstance(payload, dict):
             continue
         if row.get("type") == "session_meta":
-            meta = payload
+            meta = meta or payload
         elif payload.get("type") == "token_count" and payload.get("info"):
             info = payload["info"]
             latest = info.get("total_token_usage")
