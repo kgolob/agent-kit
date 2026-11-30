@@ -54,6 +54,12 @@ if command -v jq >/dev/null; then
 fi
 grep -q '^tools: Read, Grep, Glob, Bash$' .claude/agents/reviewer.md || fail "reviewer tools wrong"
 "$KIT/bin/agent-kit" check . >/dev/null || fail "fresh install reported stale"
+"$KIT/bin/agent-kit" update . --codex-light-model gpt-6-luna >/dev/null
+grep -q '^model = "gpt-6-luna"$' .codex/agents/verifier.toml || fail "light role did not get the Codex model"
+grep -q '^model = ' .codex/agents/reviewer.toml && fail "a full-strength role got the light model"
+"$KIT/bin/agent-kit" check . >/dev/null || fail "light model reported stale"
+"$KIT/bin/agent-kit" update . --codex-light-model '' >/dev/null
+grep -q '^model = ' .codex/agents/verifier.toml && fail "light model not removed"
 echo x >> .claude/agents/reviewer.md
 "$KIT/bin/agent-kit" check . >/dev/null && fail "edited role not reported stale"
 "$KIT/bin/agent-kit" update . >/dev/null

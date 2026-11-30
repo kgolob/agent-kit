@@ -3,7 +3,7 @@
 
     agent-kit new <dir> --name NAME --kind KIND [--owner OWNER] [--kit web-ui-check]
     agent-kit install [<repo>] [--kit web-ui-check] [--force]
-    agent-kit update [<repo>] [--host claude] [--host codex]
+    agent-kit update [<repo>] [--host claude] [--host codex] [--codex-light-model MODEL]
     agent-kit check [<repo>]          exit 1 if the repo's role files are stale
     agent-kit audit [<repo>] [--strict]  token audit: models, rule size, plan size, large docs
     agent-kit link-skills             make the agent-kit skill available to Claude Code and Codex
@@ -112,7 +112,7 @@ def toml_multiline(s: str) -> str:
     return '"""\n' + s.replace("\\", "\\\\").replace('"', '\\"') + '"""'
 
 
-def render(role: str, meta: dict, body: str) -> dict[str, str]:
+def render(role: str, meta: dict, body: str, codex_light_model: str | None = None) -> dict[str, str]:
     caps = meta.get("capabilities", [])
     note = f"<!-- {MARK} {VERSION} from agents/{role}.md — do not edit; project specifics go in AGENTS.md → Role notes → {role} -->\n\n"
     neutral = (
@@ -126,11 +126,13 @@ def render(role: str, meta: dict, body: str) -> dict[str, str]:
     effort = "high" if cost == "high" else "medium"
     claude = f"---\nname: {meta['name']}\ndescription: {meta['description']}\ntools: {tools}\n{claude_model}---\n{note}{CONTEXT}\n{body}"
     readonly = "" if "write" in caps else READONLY
+    model_line = f"model = {toml_str(codex_light_model)}\n" if light and codex_light_model else ""
     codex = (
         f"# {MARK} {VERSION} from agents/{role}.md — do not edit; project specifics go in AGENTS.md\n"
         f"name = {toml_str(meta['name'])}\n"
         f"description = {toml_str(meta['description'])}\n"
-        f'model_reasoning_effort = "{effort}"\n'
+        + model_line
+        + f'model_reasoning_effort = "{effort}"\n'
         f"developer_instructions = {toml_multiline(CODEX_PREAMBLE.format(name=meta['name'], context=CONTEXT, readonly=readonly) + body)}\n"
     )
     return {
@@ -157,11 +159,11 @@ def skill_files(hosts: set[str]) -> dict[str, str]:
     return out
 
 
-def wanted(hosts: set[str]) -> dict[str, str]:
+def wanted(hosts: set[str], codex_light_model: str | None = None) -> dict[str, str]:
     out: dict[str, str] = {}
     folders = {".agents"} | {HOSTS[host] for host in hosts}
     for role, (meta, body) in roles().items():
-        out.update((path, content) for path, content in render(role, meta, body).items()
+        out.update((path, content) for path, content in render(role, meta, body, codex_light_model).items()
                    if path.split("/", 1)[0] in folders)
     out.update(skill_files(hosts))
     for name in ("audit.py", "usage_report.py"):
@@ -184,9 +186,9 @@ def ours(path: pathlib.Path) -> bool:
     return path.exists() and any(MARK in line for line in path.read_text().splitlines()[:8])
 
 
-def write_roles(repo: pathlib.Path, hosts: set[str], force: bool) -> list[str]:
+def write_roles(repo: pathlib.Path, hosts: set[str], force: bool, codex_light_model: str | None = None) -> list[str]:
     changed = []
-    files = wanted(hosts)
+    files = wanted(hosts, codex_light_model)
     blocked = [rel for rel in files if (repo / rel).exists() and not ours(repo / rel) and not force]
     if blocked:
         sys.exit(
@@ -303,7 +305,7 @@ def save_state(repo: pathlib.Path, data: dict) -> None:
 
 def install(
     repo: pathlib.Path, kits: list[str], force: bool, hosts_to_enable: list[str],
-    values: dict[str, str] | None = None,
+    values: dict[str, str] | None = None, light_model: str | None = None,
 ) -> None:
     if not (repo / ".git").exists():
         sys.exit(f"{repo} is not a git repository")
@@ -314,7 +316,11 @@ def install(
     values.setdefault("KIND", "_to be set_")
     st = state(repo)
     hosts = configured_hosts(repo, st) | set(hosts_to_enable)
-    changed = write_roles(repo, hosts, force)
+    if light_model:
+        st["codex_light_model"] = light_model
+    elif light_model is not None:
+        st.pop("codex_light_model", None)
+    changed = write_roles(repo, hosts, force, st.get("codex_light_model"))
     (repo / AUDIT).chmod(0o755)
     merge_hooks(repo, hosts, "SessionStart", AUDIT_HOOK)
     for event, matcher, script in GUARD_HOOKS:
@@ -379,7 +385,8 @@ def cmd_new(a) -> None:
 
 def cmd_check(a) -> None:
     repo = pathlib.Path(a.repo).resolve()
-    files = wanted(configured_hosts(repo, state(repo)))
+    st = state(repo)
+    files = wanted(configured_hosts(repo, st), st.get("codex_light_model"))
     stale = [rel for rel, text in files.items()
              if not (repo / rel).exists() or (repo / rel).read_text() != text]
     for rel in stale:
@@ -441,7 +448,9 @@ def main() -> None:
     u = sub.add_parser("update")
     u.add_argument("repo", nargs="?", default=".")
     u.add_argument("--host", choices=HOSTS, action="append", default=[])
-    u.set_defaults(fn=lambda a: install(pathlib.Path(a.repo).resolve(), [], False, a.host))
+    u.add_argument("--codex-light-model", metavar="MODEL",
+                   help="Codex model for the light roles (verifier, ui-reviewer, token-auditor); '' to go back to the session's model")
+    u.set_defaults(fn=lambda a: install(pathlib.Path(a.repo).resolve(), [], False, a.host, light_model=a.codex_light_model))
     c = sub.add_parser("check")
     c.add_argument("repo", nargs="?", default=".")
     c.set_defaults(fn=cmd_check)
