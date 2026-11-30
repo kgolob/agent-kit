@@ -37,7 +37,7 @@ Every project gets `template/AGENTS.md` as its own `AGENTS.md`. It defines how a
 
 The default install uses plain files and project commands. Open `AGENTS.md` if the host does not load it, then follow `.agents/workflow.md` as the coordinator. A role can run in a separate chat with the same brief. Its instructions and skills are under `.agents/agents/` and `.agents/skills/`. The owner keeps project rules in `AGENTS.md` and local workflow decisions in `docs/workflow.md`. Updates refresh the generated workflow, roles, skills and audit, and preserve these project-owned files.
 
-Enable native integration with `--host claude`, `--host codex`, or both on `new`, `install` or `update`. Enabled adapters add native roles, host-specific model or effort defaults and hooks. Updating a previously installed project preserves its existing generated adapters. Project checks remain runnable directly.
+Enable native integration with `--host claude`, `--host codex`, or both on `new`, `install` or `update`. Enabled adapters add native roles, host-specific model or effort defaults and hooks: the token audit at session start, and guards that refuse reading secrets, flag a secret in any tool output and keep read-only roles from rewriting git history (`.agents/guards/`, needs `jq`). Updating a previously installed project preserves its existing generated adapters. Project checks remain runnable directly.
 
 `python3 .agents/audit.py` checks instruction sizes, plans and configured model policies. For token measurements use `--usage [DAYS]` for local Codex or Claude Code logs or `--usage --jsonl FILE` for an export from another host. See the [usage format](docs/guide.md#usage-export-format).
 

@@ -44,6 +44,14 @@ grep -q 'ask Tester' AGENTS.md || fail "owner not filled in"
 grep -q '{{' AGENTS.md work-plan.md && fail "unfilled placeholder"
 python3 -c "import tomllib,glob; [tomllib.load(open(f,'rb')) for f in glob.glob('.codex/agents/*.toml')]" || fail "invalid TOML"
 grep -q 'READ-ONLY' .codex/agents/reviewer.toml || fail "read-only role not marked for Codex"
+for g in secret-guard secret-scan history-guard; do [ -f ".agents/guards/$g.sh" ] || fail "guard $g missing"; done
+python3 -c 'import json; h=json.load(open(".claude/settings.json"))["hooks"]; assert any(x.get("matcher","").startswith("Bash|Read") for x in h["PreToolUse"]); assert h["PostToolUse"]' || fail "guard hooks not registered for Claude Code"
+grep -q 'git rev-parse --show-toplevel)/.agents/guards/secret-guard.sh' .codex/hooks.json || fail "guard hooks not registered for Codex"
+if command -v jq >/dev/null; then
+  printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat .env"}}' | bash .agents/guards/secret-guard.sh 2>/dev/null && fail "secret guard let cat .env through"
+  printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git log --oneline -3"}}' | bash .agents/guards/secret-guard.sh || fail "secret guard blocked a plain git log"
+  printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"Bash","agent_type":"reviewer","tool_input":{"command":"git reset --hard HEAD~1"}}' | bash .agents/guards/history-guard.sh 2>/dev/null && fail "history guard let a reviewer reset"
+fi
 grep -q '^tools: Read, Grep, Glob, Bash$' .claude/agents/reviewer.md || fail "reviewer tools wrong"
 "$KIT/bin/agent-kit" check . >/dev/null || fail "fresh install reported stale"
 echo x >> .claude/agents/reviewer.md

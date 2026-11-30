@@ -14,6 +14,7 @@ The README says what the kit is and how to install it. This guide explains how a
 | Roles | `.agents/agents/`, `.claude/agents/`, `.codex/agents/` (generated) | The host tool, when the main session calls a role. |
 | Skills | `.agents/skills/`, `.claude/skills/` (generated): `clean-code`, `software-design`, `quality-gates` | Roles that name them. |
 | Token audit | `.agents/audit.py` (generated) | Session-start hook, `agent-kit audit`, `token-auditor`. |
+| Guards | `.agents/guards/` (generated) | Hooks with a native adapter: `secret-guard.sh` refuses reading secrets (`.env`, key files, the environment), `secret-scan.sh` flags a secret in any tool output, `history-guard.sh` keeps read-only roles from moving HEAD and refuses `git rebase --exec`. Needs `jq`. |
 | Kit scripts | `scripts/…`, `.githooks/`, `.github/` (copied once, then the project's own) | npm scripts, git hooks, CI. |
 | Kit state | `.agent-kit.json` | `agent-kit update` / `check`; audit limits under `audit`. |
 

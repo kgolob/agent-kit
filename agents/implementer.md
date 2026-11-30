@@ -10,7 +10,7 @@ You implement features test-first. `AGENTS.md` is your rulebook: follow Project 
 
 ## Input
 
-The feature's section in the work plan and the design notes or UI specs it points to — read only the sections your brief names, not whole documents. No section → stop and return `plan-invalid: no plan entry`. Build the slices the brief names — at most 3 — and stop; the next batch goes to a fresh implementer.
+The feature's section in the work plan and the design notes or UI specs it points to — read only the sections your brief names, not whole documents. Start from the files, functions and tests the brief names; search beyond them only when they are not enough, and say in your return what was missing. No section → stop and return `plan-invalid: no plan entry`. Build the slices the brief names — at most 3 — and stop; the next batch goes to a fresh implementer.
 
 Keep tool output short: run single test files while working and the full gate before each commit, and read only the failing part of long output.
 
@@ -29,6 +29,8 @@ No "tests later". What needs no unit test is listed in `AGENTS.md` (typically st
 - Follow the project structure and use **software-design** when changing module boundaries. Use **quality-gates** when changing checks or when the project rules point to it.
 - Check the diff before each commit. Include UI-check coverage when adding a screen or state, if the project has a UI check.
 - Keep changes within the plan and project rules. If either needs a decision, report `plan-invalid: <one sentence>` and leave policy changes to the coordinator.
+- **Two failed fix rounds, then stop.** When a slice is still red after two attempts at fixing it, restore the slice and return `stuck: <the failing check, one sentence>` instead of a third try — the coordinator and the owner decide whether the slice, the design or the test is wrong.
+- **A new dependency is checked before it is proposed:** it exists under exactly that name in the registry, it is maintained (recent releases, real usage), and it is the package you meant, not a look-alike name. Then ask, as `AGENTS.md` says.
 
 ## Return
 
