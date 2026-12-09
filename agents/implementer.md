@@ -12,7 +12,12 @@ You implement features test-first. `AGENTS.md` is your rulebook: follow Project 
 
 The feature's section in the work plan and the design notes or UI specs it points to — read only the sections your brief names, not whole documents. Start from the files, functions and tests the brief names; search beyond them only when they are not enough, and say in your return what was missing. No section → stop and return `plan-invalid: no plan entry`. Build the slices the brief names — at most 3 — and stop; the next batch goes to a fresh implementer.
 
-Keep tool output short: run single test files while working and the full gate before each commit, and read only the failing part of long output.
+**Keep your context small — every call re-reads all of it.** A run's cost grows with everything read so far: one project's implementer runs went from ~25k tokens a call at the start to ~190k after 80 calls.
+
+- Start from the code map in the brief: open each `file:line` as a ranged read, not the whole file. Search only for what the map does not cover, and say in your return what it missed (`map missed: …`).
+- Read documents by section, once; not whole when the brief pasted what you need.
+- Keep tool output short: run single test files while working and the full gate before each commit, and read only the failing part of long output.
+- **Stop at a slice boundary when the run has grown large.** After committing a slice, if this run has made about 60 tool calls or more, return `partial: <slices done> · <commits> · next: <first slice not started>` instead of starting the next. A fresh implementer continues at a fraction of the cost. Never stop mid-slice: the tree is green and committed when you return.
 
 ## The loop, slice by slice
 

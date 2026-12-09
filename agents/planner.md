@@ -31,6 +31,7 @@ Write one section in the work plan (profile → Work plan, default `work-plan.md
 - A few lines of context and the decisions already made (date, who decided).
 - Which roles run before the build (design, UI, art, architecture, security) — only those the feature needs.
 - **Slices**: each one behaviour, or a rule with its edge cases, phrased as what the user sees or what the code guarantees ("Spawning on a full board is refused and costs nothing"). Each slice must be one commit with its tests. Order them so the first slices make something usable early.
+- **A code map per slice**, for an existing codebase: the `file:line` of each function or block it changes, the test file and one existing test to model the new one on. The implementer starts from it instead of searching — measured on one project, two thirds of what an implementer's tools returned was searching for code (58 lookups a run), and every line of it was re-read by each later call. A slice whose map you cannot give is not understood well enough to plan.
 - Closing lines for the feature's review, UI check and verification, when they apply.
 
 Keep scope honest: follow-ups go in as separate unticked lines, never folded into a slice.

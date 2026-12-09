@@ -48,7 +48,7 @@ The owner is not a role but a step: open questions go to them, and nothing is bu
 | Project created (`agent-kit new` / `install`) | Template files, roles, skills, audit, hooks, chosen kits | You | Files in the repo; then planner → designers → architect → owner → scaffold |
 | Every session start | `audit.py --hook`: model checks only | Hook (Claude Code `SessionStart`, Codex `hooks.json`) | Nothing when fine; a short warning when a role's model drifted, a setting overrides the tiers, or the session model is not in `audit.session_models` |
 | Feature start | Planner (if big), design roles that apply, architect (if a new concept), owner answers | Main session | Plan section with slices, specs, decisions |
-| Each implementer run | A few slices (≈ 6–8), test first | Main session, with a scoped brief | One commit per slice |
+| Each implementer run | At most 3 slices (1 if large), test first; `partial:` when the run grows large | Main session, with a scoped brief | One commit per slice |
 | Each slice | Tests fail → code → refactor → `npm run check` | Implementer | Green commit |
 | Each commit | Pre-commit hook: `check:fast` (gate without coverage) | git (`.githooks/pre-commit`) | Commit refused when red; never bypassed |
 | End of a reply that changed UI files | `ui-check-gate.mjs` (web-ui-check kit) | Hook (`Stop`) | One reminder per set of UI changes if the UI check is stale |
